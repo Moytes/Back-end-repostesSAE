@@ -34,4 +34,7 @@ public sealed class ExpedienteDto
     public List<SesionListItemDto> Sesiones { get; set; } = [];
     public List<CieSummaryDto> CieResumen { get; set; } = [];
     public List<ExpedienteActividadDto> Actividades { get; set; } = [];
+
+    /// <summary>Avance pedagógico (fase 3); null si el módulo aún no está migrado.</summary>
+    public ResumenAvanceDto? AvancePedagogico { get; set; }
 }

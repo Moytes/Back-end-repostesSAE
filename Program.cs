@@ -36,6 +36,9 @@ builder.Services.AddScoped<ITeaRepository, TeaRepository>();
 builder.Services.AddScoped<ICitaRepository, CitaRepository>();
 builder.Services.AddScoped<ICieRepository, CieRepository>();
 builder.Services.AddScoped<IExpedienteRepository, ExpedienteRepository>();
+// Evaluaciones y avance por alumno (fase 3)
+builder.Services.AddScoped<IEvaluacionPedagogicaRepository, EvaluacionPedagogicaRepository>();
+builder.Services.AddScoped<IAccesoAvanceService, AccesoAvanceService>();
 builder.Services.AddSingleton<SpecialistReportPdfService>();
 builder.Services.AddSingleton<ExpedientePdfService>();
 
@@ -124,3 +127,6 @@ app.MapGet("/health/db/migrations", async (ReportsDbContext dbContext, Cancellat
 });
 
 app.Run();
+
+// Visible para las pruebas de integración (WebApplicationFactory).
+public partial class Program;

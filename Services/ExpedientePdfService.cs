@@ -79,6 +79,9 @@ public sealed class ExpedientePdfService
                         });
                     }));
 
+                    if (expediente.AvancePedagogico is { } avance)
+                        col.Item().Element(c => AvancePedagogico(c, avance));
+
                     col.Item().Element(c => Section(c, "Canalizaciones", section =>
                     {
                         if (expediente.Canalizaciones.Count == 0)
@@ -285,6 +288,87 @@ public sealed class ExpedientePdfService
 
         return document.GeneratePdf();
     }
+
+    /// <summary>
+    /// Avance pedagógico: conteos por comparación válida (sin porcentajes ni puntaje global),
+    /// con los avisos de validación y causalidad, separado del cumplimiento de actividades.
+    /// </summary>
+    private static void AvancePedagogico(IContainer container, ResumenAvanceDto avance) =>
+        Section(container, "Avance pedagógico · Evaluaciones inicial y posterior", section =>
+        {
+            section.Item().Text(
+                "Los cambios observados no demuestran por sí solos que una actividad los haya causado. " +
+                "«No evaluado» no se cuenta como cero. No se calculan porcentajes ni puntajes globales.")
+                .FontSize(7.5f).FontColor(Slate).Italic();
+
+            if (avance.PorInstrumento.Count == 0)
+            {
+                section.Item().Element(c => EmptyState(c,
+                    $"Sin comparaciones válidas ({avance.EvaluacionesFinalizadas} evaluación(es) finalizada(s))."));
+            }
+
+            foreach (var item in avance.PorInstrumento)
+            {
+                var i = item.Instrumento;
+                var etiqueta = i.EsDemostracion ? " · DEMOSTRACIÓN (no oficial)"
+                    : i.EstadoValidacion != "VALIDADO" ? " · validación USEBEQ pendiente" : "";
+                section.Item().PaddingTop(4).Text($"{i.Nombre} — versión {i.Version}{etiqueta}").Bold();
+
+                if (item.UltimaComparacion is { } par && item.Cobertura is { } c)
+                {
+                    section.Item().Text(
+                        $"Última comparación: inicial {par.InicialFecha:dd/MM/yyyy} → posterior {par.PosteriorFecha:dd/MM/yyyy}. " +
+                        $"Comparables {c.IndicadoresComparables} de {c.IndicadoresTotales}: avance {c.Avance}, " +
+                        $"sin cambio observable {c.SinCambio}, disminución {c.Disminucion}, " +
+                        $"cambio sin dirección definida {c.CambioSinDireccion}, información insuficiente {c.InformacionInsuficiente}.");
+                }
+
+                var filas = item.EvolucionPorArea.SelectMany(a => a.Puntos.Select(p => (Area: a.Nombre, Punto: p))).ToList();
+                if (filas.Count == 0) continue;
+                section.Item().Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.RelativeColumn(2.2f);
+                        columns.RelativeColumn(1.2f);
+                        columns.RelativeColumn(0.9f);
+                        columns.RelativeColumn(0.9f);
+                        columns.RelativeColumn(0.9f);
+                        columns.RelativeColumn(0.9f);
+                        columns.RelativeColumn(1.1f);
+                    });
+                    table.Header(header =>
+                    {
+                        header.Cell().Element(TableHeaderCell).Text("Área");
+                        header.Cell().Element(TableHeaderCell).Text("Posterior");
+                        header.Cell().Element(TableHeaderCell).Text("Avance");
+                        header.Cell().Element(TableHeaderCell).Text("Sin cambio");
+                        header.Cell().Element(TableHeaderCell).Text("Disminución");
+                        header.Cell().Element(TableHeaderCell).Text("Insuficiente");
+                        header.Cell().Element(TableHeaderCell).Text("Comparables");
+                    });
+                    for (var k = 0; k < filas.Count; k++)
+                    {
+                        var (area, p) = filas[k];
+                        var bg = Bg(k);
+                        table.Cell().Element(x => TableBodyCell(x, bg)).Text(area);
+                        table.Cell().Element(x => TableBodyCell(x, bg)).Text(p.PosteriorFecha.ToString("dd/MM/yyyy"));
+                        table.Cell().Element(x => TableBodyCell(x, bg)).Text(p.Cobertura.Avance.ToString());
+                        table.Cell().Element(x => TableBodyCell(x, bg)).Text(p.Cobertura.SinCambio.ToString());
+                        table.Cell().Element(x => TableBodyCell(x, bg)).Text(p.Cobertura.Disminucion.ToString());
+                        table.Cell().Element(x => TableBodyCell(x, bg)).Text(p.Cobertura.InformacionInsuficiente.ToString());
+                        table.Cell().Element(x => TableBodyCell(x, bg))
+                            .Text($"{p.Cobertura.IndicadoresComparables} / {p.Cobertura.IndicadoresTotales}");
+                    }
+                });
+            }
+
+            var a = avance.CumplimientoActividades;
+            section.Item().PaddingTop(4).Text(
+                $"Cumplimiento de actividades (dato aparte, no es avance): {a.Asignadas} asignadas, {a.Completadas} completadas, " +
+                $"{a.Evaluadas} revisadas, {a.EnProgreso} en progreso, {a.Pendientes} pendientes.")
+                .FontColor(Slate);
+        });
 
     private static string Bg(int i) => i % 2 == 0 ? "#FFFFFF" : LightSlate;
 
