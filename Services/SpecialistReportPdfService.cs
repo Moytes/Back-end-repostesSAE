@@ -40,13 +40,13 @@ public sealed class SpecialistReportPdfService
                         row.RelativeItem().Element(c => MetricCard(c, alerts.Count, "Alertas activas", Navy));
                         row.Spacing(8);
                         row.RelativeItem().Element(c => MetricCard(
-                            c, alerts.Count(a => a.AlertLevel == 0), "Nivel leve", "#D97706"));
+                            c, alerts.Count(a => a.AlertLevel == 0), "Seguimiento regular", "#D97706"));
                         row.Spacing(8);
                         row.RelativeItem().Element(c => MetricCard(
-                            c, alerts.Count(a => a.AlertLevel == 1), "Nivel moderado", "#EA580C"));
+                            c, alerts.Count(a => a.AlertLevel == 1), "Seguimiento cercano", "#EA580C"));
                         row.Spacing(8);
                         row.RelativeItem().Element(c => MetricCard(
-                            c, alerts.Count(a => a.AlertLevel >= 2), "Significativo", "#DC2626"));
+                            c, alerts.Count(a => a.AlertLevel >= 2), "Seguimiento prioritario", "#DC2626"));
                     });
 
                     col.Item().Element(c => Section(c, "Detalle de alertas", section =>
@@ -267,9 +267,9 @@ public sealed class SpecialistReportPdfService
 
     private static string AlertLevelLabel(int level) => level switch
     {
-        2 => "Significativo",
-        1 => "Moderado",
-        _ => "Leve"
+        2 => "Seguimiento prioritario",
+        1 => "Seguimiento cercano",
+        _ => "Seguimiento regular"
     };
 
     private static string AlertColor(int level) => level switch
@@ -355,7 +355,7 @@ public sealed class SpecialistReportPdfService
     {
         container.PaddingTop(8).BorderTop(1).BorderColor(Border).Row(row =>
         {
-            row.RelativeItem().Text("SiembraEdu · Sistema Integral de Atención Educativa")
+            row.RelativeItem().Text("SiembraEdu · Sistema Institucional de Apoyo Educativo")
                 .FontSize(7).FontColor(Slate);
             row.RelativeItem().AlignRight().Text(text =>
             {

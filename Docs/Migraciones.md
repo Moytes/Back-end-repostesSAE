@@ -61,3 +61,19 @@ $env:Database__ApplyMigrationsOnStartup = "true"
 - `GET /` confirma que el servicio esta activo.
 - `GET /health/db` confirma conexion a PostgreSQL.
 - `GET /health/db/migrations` muestra migraciones aplicadas y pendientes.
+
+## Captura y comparación CIE
+
+Las rutas de la interfaz están en el expediente del alumno. La captura envía cabecera y
+respuestas juntas y utiliza client_request_id para reconocer reintentos del mismo envío.
+Los llamados previos de creación y actualización de respuestas permanecen disponibles.
+
+Aplicar 20261109120000_AddCieMomentoEvaluacion y 20261120090000_AddCieCaptureRequest antes de
+desplegar el controlador actualizado. En bases compartidas con historial snake_case se puede
+usar Scripts/migracion-20261120090000_CieCapture.sql con psql y ON_ERROR_STOP. El script es
+transaccional y reconoce columnas, índices y registros de migración existentes.
+
+La comparación describe resultados CIE del mismo alumno y dimensión, con una base anterior.
+Las ausencias quedan como información insuficiente. Se conservan las transiciones de logro
+y nivel de ayuda sin promediar escalas ordinales ni calcular un puntaje de avance global.
+La interpretación pedagógica requiere validación de USEBEQ.

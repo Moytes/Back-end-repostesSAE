@@ -396,16 +396,11 @@ public sealed class EvaluacionesPedagogicasController(
         if (cab.Estado != EstadoEvaluacionPed.Finalizada)
             return Error(409, "Solo se comparan evaluaciones finalizadas.");
 
-        var inicialVigente = await repo.GetVigente(cab.EvaluacionInicialId!.Value);
-        if (inicialVigente == null || inicialVigente.Estado != EstadoEvaluacionPed.Finalizada)
-            return Error(409, "La evaluación inicial de referencia fue anulada; esta comparación no es válida.");
-        if (inicialVigente.AlumnoId != cab.AlumnoId)
-            return Error(409, "La evaluación inicial pertenece a otro alumno.");
-        if (inicialVigente.InstrumentoId != cab.InstrumentoId)
-            return Error(409, "Las evaluaciones usan instrumentos o versiones distintas y no son comparables.");
+        var (inicialVigente, errorComparacion) = await ValidarParVigente(cab);
+        if (errorComparacion != null) return errorComparacion;
 
         var instrumento = (await repo.GetInstrumento(cab.InstrumentoId))!;
-        var a = (await repo.GetParaComparar(inicialVigente.Id))!;
+        var a = (await repo.GetParaComparar(inicialVigente!.Id))!;
         var b = (await repo.GetParaComparar(posteriorId))!;
         var detalleA = (await repo.GetDetalle(inicialVigente.Id, UsuarioId))!;
         var detalleB = (await repo.GetDetalle(posteriorId, UsuarioId))!;
@@ -429,6 +424,20 @@ public sealed class EvaluacionesPedagogicasController(
         return Ok(ApiResponse<ComparacionDto>.Ok(dto));
     }
 
+    private async Task<(EvaluacionCabeceraDto? Inicial, IActionResult? Error)> ValidarParVigente(EvaluacionCabeceraDto posterior)
+    {
+        var inicial = posterior.EvaluacionInicialId is { } inicialId ? await repo.GetVigente(inicialId) : null;
+        var error = EvaluacionPedagogicaReglas
+            .ValidarReferenciaInicial(inicial, posterior.AlumnoId, posterior.FechaAplicacion, posterior.HoraAplicacion)
+            .FirstOrDefault();
+        if (error != default)
+            return (null, Error(409, error.Mensaje, new() { [error.Campo] = error.Mensaje }));
+        if (inicial!.InstrumentoId != posterior.InstrumentoId)
+            return (null, Error(409, "Las evaluaciones usan instrumentos o versiones distintas y no son comparables."));
+
+        return (inicial, null);
+    }
+
     [HttpPost("evaluaciones/{posteriorId:int}/interpretaciones")]
     public async Task<IActionResult> AgregarInterpretacion(int posteriorId, [FromBody] InterpretacionRequest req)
     {
@@ -439,6 +448,11 @@ public sealed class EvaluacionesPedagogicasController(
 
         if (cab.Tipo != TipoEvaluacionPed.Posterior || cab.Estado != EstadoEvaluacionPed.Finalizada)
             return Error(409, "La interpretación se registra sobre una evaluación posterior finalizada.");
+        if (cab.SustituidaPorId != null)
+            return Error(409, "Registre la interpretación sobre la versión vigente de la evaluación posterior.");
+        var (_, errorComparacion) = await ValidarParVigente(cab);
+        if (errorComparacion != null) return errorComparacion;
+
         if (string.IsNullOrWhiteSpace(req.Texto))
             return Error(400, "Escriba la interpretación.", new() { ["texto"] = "Escriba la interpretación pedagógica." });
         if (req.Texto.Length > EvaluacionPedagogicaReglas.MaxTexto)

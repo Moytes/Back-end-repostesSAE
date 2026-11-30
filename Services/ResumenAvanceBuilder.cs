@@ -34,7 +34,7 @@ public static class ResumenAvanceBuilder
             var item = new ResumenInstrumentoDto { Instrumento = EvaluacionesPedagogicasController.Resumir(instrumento) };
             var evolucion = new Dictionary<int, EvolucionAreaDto>();
 
-            var cronologico = grupo.OrderBy(p => p.PosteriorFecha).ThenBy(p => p.PosteriorId).TakeLast(MaxPares).ToList();
+            var cronologico = grupo.Take(MaxPares).Reverse().ToList();
             foreach (var par in cronologico)
             {
                 var a = await repo.GetParaComparar(par.InicialId);

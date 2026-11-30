@@ -50,6 +50,7 @@ public interface IEvaluacionPedagogicaRepository
     Task<bool> TieneRevisionAbierta(int evaluacionId);
 
     Task<IReadOnlyList<EvaluacionPedListItemDto>> GetInicialesVigentes(Guid alumnoId, Guid usuarioId);
+    /// <summary>Pares vigentes en orden de aplicación posterior descendente.</summary>
     Task<IReadOnlyList<ParComparableDto>> GetPares(Guid alumnoId);
 
     Task<IReadOnlyList<InterpretacionDto>> GetInterpretaciones(int evaluacionPosteriorId);

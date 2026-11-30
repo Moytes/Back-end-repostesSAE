@@ -614,6 +614,11 @@ public sealed class EvaluacionPedagogicaRepository(IConfiguration configuration)
             WHERE pos.alumno_id = @AlumnoId AND pos.tipo = 'POSTERIOR'
               AND pos.estado = 'FINALIZADA' AND pos.sustituida_por_id IS NULL
               AND ini.estado = 'FINALIZADA' AND ini.instrumento_id = pos.instrumento_id
+              AND ini.alumno_id = pos.alumno_id AND ini.tipo = 'INICIAL' AND ini.sustituida_por_id IS NULL
+              AND (pos.fecha_aplicacion > ini.fecha_aplicacion
+                   OR (pos.fecha_aplicacion = ini.fecha_aplicacion
+                       AND (pos.hora_aplicacion IS NULL OR ini.hora_aplicacion IS NULL
+                            OR pos.hora_aplicacion > ini.hora_aplicacion)))
             ORDER BY pos.fecha_aplicacion DESC, pos.hora_aplicacion DESC NULLS LAST, pos.id DESC;
             """;
         return (await conn.QueryAsync<ParComparableDto>(sql, new { AlumnoId = alumnoId })).ToList();

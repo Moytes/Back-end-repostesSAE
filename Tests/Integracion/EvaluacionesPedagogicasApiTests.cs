@@ -10,6 +10,7 @@ namespace Back_end_RepostesSAE.Tests.Integracion;
 /// Pruebas de extremo a extremo: HTTP → controlador → repositorio → PostgreSQL (migración
 /// real con sus restricciones y triggers).
 /// </summary>
+[Collection("PostgresIntegration")]
 public sealed class EvaluacionesPedagogicasApiTests(BaseDatosFixture f) : IClassFixture<BaseDatosFixture>
 {
     private const string Base = "/api/evaluaciones-pedagogicas";
@@ -340,7 +341,7 @@ public sealed class EvaluacionesPedagogicasApiTests(BaseDatosFixture f) : IClass
         // Posterior ligada a la inicial original.
         var post = (await Json(await c.PostAsJsonAsync($"{Base}/evaluaciones", new
         {
-            alumnoId = f.Alumno, tipo = "POSTERIOR", evaluacionInicialId = iniId, fechaAplicacion = Hoy, areaIds = new[] { lec },
+            alumnoId = f.Alumno, tipo = "POSTERIOR", evaluacionInicialId = iniId, fechaAplicacion = Dias(-5), areaIds = new[] { lec },
             respuestas = new object[] { new { indicadorId = ind["LEC-01"], valor = 2 }, new { indicadorId = ind["LEC-02"], valor = 2 }, new { indicadorId = ind["LEC-03"], valor = 1 } }
         })))["data"]!;
         Assert.Equal(HttpStatusCode.OK, (await Finalizar(c, (int)post["id"]!, (int)post["version"]!)).StatusCode);
@@ -376,6 +377,26 @@ public sealed class EvaluacionesPedagogicasApiTests(BaseDatosFixture f) : IClass
             alumnoId = f.Alumno, tipo = "POSTERIOR", evaluacionInicialId = iniId, fechaAplicacion = Hoy, areaIds = new[] { lec }
         });
         Assert.Equal(HttpStatusCode.BadRequest, conOriginal.StatusCode);
+
+        // Una corrección de fecha puede dejar la posterior fuera de orden.
+        var correccionFecha = await c.PostAsync($"{Base}/evaluaciones/{revId}/revision", null);
+        Assert.Equal(HttpStatusCode.Created, correccionFecha.StatusCode);
+        var correccionId = (int)(await Json(correccionFecha))["data"]!["id"]!;
+        var putFecha = await c.PutAsJsonAsync($"{Base}/evaluaciones/{correccionId}", new
+        {
+            version = 1, fechaAplicacion = Dias(-1), areaIds = new[] { lec },
+            respuestas = new object[] { new { indicadorId = ind["LEC-01"], valor = 2 }, new { indicadorId = ind["LEC-02"], valor = 1 }, new { indicadorId = ind["LEC-03"], valor = 0 } }
+        });
+        Assert.Equal(HttpStatusCode.OK, (await Finalizar(c, correccionId, (int)(await Json(putFecha))["data"]!["version"]!)).StatusCode);
+
+        var posteriorId = (int)post["id"]!;
+        var comparacionInvalida = await c.GetAsync($"{Base}/evaluaciones/{posteriorId}/comparacion");
+        Assert.Equal(HttpStatusCode.Conflict, comparacionInvalida.StatusCode);
+        Assert.NotNull((await Json(comparacionInvalida))["errores"]!["fechaAplicacion"]);
+        var pares = (await Json(await c.GetAsync($"{Base}/alumnos/{f.Alumno}/pares")))["data"]!.AsArray();
+        Assert.DoesNotContain(pares, p => (int)p!["posteriorId"]! == posteriorId);
+        Assert.Equal(HttpStatusCode.Conflict, (await c.PostAsJsonAsync(
+            $"{Base}/evaluaciones/{posteriorId}/interpretaciones", new { texto = "Observación pedagógica." })).StatusCode);
 
         // Auditoría registrada sin respuestas.
         await using var db = new NpgsqlConnection(f.Conexion);

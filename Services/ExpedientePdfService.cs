@@ -384,7 +384,7 @@ public sealed class ExpedientePdfService
             });
             row.ConstantItem(120).AlignRight().AlignMiddle().Column(column =>
             {
-                column.Item().AlignRight().Text("USO CLÍNICO").FontSize(6.5f).Bold().FontColor("#99F6E4");
+                column.Item().AlignRight().Text("USO PEDAGÓGICO").FontSize(6.5f).Bold().FontColor("#99F6E4");
                 column.Item().PaddingTop(4).AlignRight().Text(DateTime.Now.ToString("dd/MM/yyyy HH:mm"))
                     .FontSize(7.5f).FontColor(Colors.White);
             });
@@ -461,14 +461,14 @@ public sealed class ExpedientePdfService
 
     private static void ConfidentialityNotice(IContainer container) =>
         container.Background("#FFF7ED").Border(1).BorderColor("#FED7AA").Padding(9)
-            .Text("Documento confidencial de uso clínico/pedagógico interno. No debe compartirse fuera del equipo de atención sin autorización.")
+            .Text("Documento confidencial de uso pedagógico interno. No debe compartirse fuera del equipo de atención sin autorización.")
             .FontSize(7).FontColor("#9A3412").LineHeight(1.3f);
 
     private static void ReportFooter(IContainer container)
     {
         container.PaddingTop(8).BorderTop(1).BorderColor(Border).Row(row =>
         {
-            row.RelativeItem().Text("SiembraEdu · Sistema Integral de Atención Educativa")
+            row.RelativeItem().Text("SiembraEdu · Sistema Institucional de Apoyo Educativo")
                 .FontSize(7).FontColor(Slate);
             row.RelativeItem().AlignRight().Text(text =>
             {
@@ -498,9 +498,10 @@ public sealed class ExpedientePdfService
         "CANCELADA" => "Cancelada",
         "COMPLETADO" or "COMPLETADA" => "Completado",
         "EVALUADO" => "Evaluado",
-        "LEVE" => "Leve",
-        "MODERADO" => "Moderado",
-        "SIGNIFICATIVO" => "Significativo",
+        "SIN_ALERTA" => "Sin seguimiento adicional",
+        "LEVE" => "Seguimiento regular",
+        "MODERADO" => "Seguimiento cercano",
+        "SIGNIFICATIVO" => "Seguimiento prioritario",
         _ => status?.Replace('_', ' ') ?? "Sin estado"
     };
 }

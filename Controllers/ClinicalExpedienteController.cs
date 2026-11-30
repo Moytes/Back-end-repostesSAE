@@ -22,6 +22,7 @@ public sealed class ClinicalExpedienteController(
     IScopeRepository scopeRepository,
     ExpedientePdfService expedientePdfService,
     IEvaluacionPedagogicaRepository evaluacionPedagogicaRepository,
+    IAccesoAvanceService accesoAvance,
     ILogger<ClinicalExpedienteController> logger,
     IConfiguration configuration) : ControllerBase
 {
@@ -84,7 +85,8 @@ public sealed class ClinicalExpedienteController(
         var sesiones = await sesionRepository.GetByStudent(id);
         var cieResumen = await clinicalReadRepository.GetCieSummary(schoolIds, TodasLasAreaIds, id, null);
         var actividades = await expedienteRepository.GetActividades(id);
-        var avance = await ResumenAvanceSeguro(alumno);
+        var permisosAvance = await accesoAvance.PermisosSobreAlumno(User, id);
+        var avance = permisosAvance.PuedeConsultar ? await ResumenAvanceSeguro(alumno) : null;
 
         return new ExpedienteDto
         {

@@ -1,3 +1,8 @@
+> **FUERA DE ALCANCE — NO IMPLEMENTADO.** Este documento es un plan histórico. El Acta de
+> constitución de la Fase 3 (Restricciones 2 y 3) excluye la inteligencia artificial y los
+> diagnósticos o etiquetas clínicas: SiembraEdu es una herramienta de apoyo pedagógico. No debe
+> usarse como referencia de requerimientos ni de funcionalidad del sistema.
+
 # PLAN DE ARQUITECTURA: AGENTE ESPECIALISTA TEA CON OLLAMA EN LA NUBE
 
 > Documento técnico para la implementación de un Agente de Inteligencia Artificial
