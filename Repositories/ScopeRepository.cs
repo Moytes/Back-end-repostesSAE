@@ -82,4 +82,23 @@ public sealed class ScopeRepository(IConfiguration configuration) : IScopeReposi
             """;
         return await conn.QueryAsync<Guid>(sql, new { UserId = userId });
     }
+
+    public async Task<bool> IsStudentInSchools(Guid studentId, int[] allowedSchoolIds)
+    {
+        if (allowedSchoolIds.Length == 0)
+            return false;
+
+        await using var conn = new NpgsqlConnection(_connectionString);
+        const string sql = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM "student" s
+                LEFT JOIN "registration" r ON r.student_id = s.id
+                LEFT JOIN "group" g ON g.id = r.group_id
+                WHERE s.id = @StudentId
+                  AND COALESCE(g.school_id, s.school_id) = ANY(@AllowedSchoolIds)
+            );
+            """;
+        return await conn.ExecuteScalarAsync<bool>(sql, new { StudentId = studentId, AllowedSchoolIds = allowedSchoolIds });
+    }
 }

@@ -80,8 +80,20 @@ public sealed class TeaController(
     }
 
     [HttpGet("history/tea")]
+    [Authorize(Roles = "ESPECIALISTA")]
     public async Task<IActionResult> GetHistory([FromQuery] Guid studentId)
     {
+        if (studentId == Guid.Empty)
+            return BadRequest("El identificador del alumno es obligatorio.");
+
+        var userId = GetCurrentUserId();
+        if (userId == null) return Unauthorized();
+
+        // Mismo control que evaluate/tea y el seguimiento: solo alumnos del alcance del especialista.
+        var schoolIds = await scopeRepository.GetAllowedSchoolIds(userId.Value);
+        if (!await scopeRepository.IsStudentInScope(studentId, schoolIds, PsicologiaAreaIds))
+            return Forbid();
+
         var items = await teaRepository.GetHistory(studentId);
         return Ok(ApiResponse<IEnumerable<TeaScreeningDto>>.Ok(items));
     }

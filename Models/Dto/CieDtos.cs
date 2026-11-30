@@ -40,18 +40,38 @@ public sealed class CieEvaluacionListItemDto
     public Guid EvaluadorId { get; set; }
     public int CicloId { get; set; }
     public int DimensionId { get; set; }
+    public string? DimensionNombre { get; set; }
     public DateOnly Fecha { get; set; }
     public string? Observaciones { get; set; }
     public string Estado { get; set; } = "EN_PROCESO";
+    public string Momento { get; set; } = CieMomento.Inicial;
+    public int? EvaluacionBaseId { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 
 public sealed class CreateCieEvaluacionRequest
 {
+    public Guid? ClientRequestId { get; set; }
+    public List<CieRespuestaUpsertItem>? Respuestas { get; set; }
     public Guid AlumnoId { get; set; }
     public int CicloId { get; set; }
     public int DimensionId { get; set; }
     public string? Observaciones { get; set; }
+
+    /// <summary>INICIAL (antes), SEGUIMIENTO o FINAL (después). Por omisión INICIAL.</summary>
+    public string? Momento { get; set; }
+
+    /// <summary>
+    /// Evaluación contra la que se compara una de SEGUIMIENTO/FINAL. Si se omite, se usa la
+    /// INICIAL más reciente del mismo alumno y dimensión.
+    /// </summary>
+    public int? EvaluacionBaseId { get; set; }
+}
+
+public sealed class UpdateCieMomentoRequest
+{
+    public string? Momento { get; set; }
+    public int? EvaluacionBaseId { get; set; }
 }
 
 public sealed class CieRespuestaUpsertItem

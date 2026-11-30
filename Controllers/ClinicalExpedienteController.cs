@@ -21,6 +21,9 @@ public sealed class ClinicalExpedienteController(
     ISesionRepository sesionRepository,
     IScopeRepository scopeRepository,
     ExpedientePdfService expedientePdfService,
+    IEvaluacionPedagogicaRepository evaluacionPedagogicaRepository,
+    IAccesoAvanceService accesoAvance,
+    ILogger<ClinicalExpedienteController> logger,
     IConfiguration configuration) : ControllerBase
 {
     // El expediente es "historial educativo completo" para cualquier tipo de especialista
@@ -82,6 +85,8 @@ public sealed class ClinicalExpedienteController(
         var sesiones = await sesionRepository.GetByStudent(id);
         var cieResumen = await clinicalReadRepository.GetCieSummary(schoolIds, TodasLasAreaIds, id, null);
         var actividades = await expedienteRepository.GetActividades(id);
+        var permisosAvance = await accesoAvance.PermisosSobreAlumno(User, id);
+        var avance = permisosAvance.PuedeConsultar ? await ResumenAvanceSeguro(alumno) : null;
 
         return new ExpedienteDto
         {
@@ -92,8 +97,32 @@ public sealed class ClinicalExpedienteController(
             Citas = citas.ToList(),
             Sesiones = sesiones.ToList(),
             CieResumen = cieResumen.ToList(),
-            Actividades = actividades.ToList()
+            Actividades = actividades.ToList(),
+            AvancePedagogico = avance
         };
+    }
+
+    /// <summary>
+    /// El expediente no debe fallar si la migración de evaluaciones pedagógicas aún no se
+    /// aplicó: en ese caso se omite la sección (sin registrar datos del alumno en el log).
+    /// </summary>
+    private async Task<ResumenAvanceDto?> ResumenAvanceSeguro(ExpedienteAlumnoDto alumno)
+    {
+        try
+        {
+            return await ResumenAvanceBuilder.Construir(evaluacionPedagogicaRepository, new AlumnoContextoDto
+            {
+                Id = alumno.Id,
+                NombreCompleto = alumno.NombreCompleto,
+                EscuelaNombre = alumno.EscuelaNombre,
+                Grupo = alumno.Grupo
+            });
+        }
+        catch (Npgsql.PostgresException ex) when (ex.SqlState == Npgsql.PostgresErrorCodes.UndefinedTable)
+        {
+            logger.LogWarning("Tablas de evaluaciones pedagógicas no encontradas; se omite el avance en el expediente.");
+            return null;
+        }
     }
 
     private Guid? GetCurrentUserId()
